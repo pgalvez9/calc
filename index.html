@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#000000" />
   <title>Calculadora</title>
-
+  <link rel="manifest" href="manifest.json" />
   <style>
     * {
       box-sizing: border-box;
@@ -242,36 +242,33 @@
 
     function getFormattedNow() {
       const now = new Date();
-      const day = String(now.getDate()).padStart(2, '0');
+      const day = String(now.getDate()); // Sin cero inicial para que parezca cifra real
       const month = String(now.getMonth() + 1).padStart(2, '0');
       const hours = String(now.getHours()).padStart(2, '0');
       const minutes = String(now.getMinutes()).padStart(2, '0');
-      // Formato: DDMMHHmm (ej. 11121530)
       return `${day}${month}${hours}${minutes}`;
     }
 
     function calculate(event) {
       if (!expression) return;
 
-      // Limpiar operador colgante al final si existe
       let cleanExpr = expression;
       if (['+', '-', '×', '÷'].includes(cleanExpr.slice(-1))) {
         cleanExpr = cleanExpr.slice(0, -1);
       }
 
-      // Contar cuántos signos de multiplicación hay y verificar que solo haya multiplicaciones
       const multCount = (cleanExpr.match(/×/g) || []).length;
       const hasOnlyMult = /^[0-9.]+(×[0-9.]+)+$/.test(cleanExpr);
 
-      // Detectar si se tocó la mitad derecha del botón '='
       const btn = document.getElementById('equalsBtn');
       const rect = btn.getBoundingClientRect();
-      const clickX = event.clientX - rect.left;
+      // Usamos touch o click según lo que dispare el dispositivo
+      const clientX = event.clientX || (event.touches && event.touches[0].clientX) || 0;
+      const clickX = clientX - rect.left;
       const isRightSide = clickX >= (rect.width * 0.45);
 
       historyEl.textContent = cleanExpr;
 
-      // CONDICIÓN DEL TRUCO: 3 signos '×' (4 números) + toque en mitad derecha del '='
       if (hasOnlyMult && multCount === 3 && isRightSide) {
         const magicResult = getFormattedNow();
         expression = magicResult;
@@ -280,6 +277,18 @@
         return;
       }
 
+      try {
+        const jsExpr = cleanExpr.replace(/×/g, '*').replace(/÷/g, '/');
+        let result = Function('"use strict";return (' + jsExpr + ')')();
+        result = Math.round(result * 100000000) / 100000000;
+        expression = String(result);
+        updateDisplay(expression);
+        justCalculated = true;
+      } catch (e) {
+        updateDisplay('Error');
+        expression = '';
+      }
+    }
       // Cálculo normal para cualquier otro caso
       try {
         const jsExpr = cleanExpr.replace(/×/g, '*').replace(/÷/g, '/');
