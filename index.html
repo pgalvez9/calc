@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <!-- Configuración para que parezca App nativa al añadir a pantalla de inicio -->
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#000000" />
   <title>Calculadora</title>
   <link rel="manifest" href="manifest.json" />
+
   <style>
     * {
       box-sizing: border-box;
@@ -160,7 +160,6 @@
 
     function updateDisplay(val) {
       displayEl.textContent = val;
-      // Ajustar tamaño de fuente automáticamente si el número es muy largo
       if (val.length > 11) {
         displayEl.style.fontSize = '2.6rem';
       } else if (val.length > 8) {
@@ -242,7 +241,7 @@
 
     function getFormattedNow() {
       const now = new Date();
-      const day = String(now.getDate()); // Sin cero inicial para que parezca cifra real
+      const day = String(now.getDate());
       const month = String(now.getMonth() + 1).padStart(2, '0');
       const hours = String(now.getHours()).padStart(2, '0');
       const minutes = String(now.getMinutes()).padStart(2, '0');
@@ -262,7 +261,6 @@
 
       const btn = document.getElementById('equalsBtn');
       const rect = btn.getBoundingClientRect();
-      // Usamos touch o click según lo que dispare el dispositivo
       const clientX = event.clientX || (event.touches && event.touches[0].clientX) || 0;
       const clickX = clientX - rect.left;
       const isRightSide = clickX >= (rect.width * 0.45);
@@ -280,20 +278,6 @@
       try {
         const jsExpr = cleanExpr.replace(/×/g, '*').replace(/÷/g, '/');
         let result = Function('"use strict";return (' + jsExpr + ')')();
-        result = Math.round(result * 100000000) / 100000000;
-        expression = String(result);
-        updateDisplay(expression);
-        justCalculated = true;
-      } catch (e) {
-        updateDisplay('Error');
-        expression = '';
-      }
-    }
-      // Cálculo normal para cualquier otro caso
-      try {
-        const jsExpr = cleanExpr.replace(/×/g, '*').replace(/÷/g, '/');
-        let result = Function('"use strict";return (' + jsExpr + ')')();
-        // Evitar decimales flotantes largos (ej. 0.30000000000000004)
         result = Math.round(result * 100000000) / 100000000;
         expression = String(result);
         updateDisplay(expression);
