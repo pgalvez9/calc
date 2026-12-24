@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Juego de Luces RGB</title>
+  <style>
+    :root {
+      --bg: #111827;
+      --panel: #1f2937;
+      --text: #f9fafb;
+      --green: #22c55e;
+      --red: #ef4444;
+      --blue: #3b82f6;
+      --off: #2d3748;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 16px;
+      touch-action: manipulation;
+    }
+
+    .topbar {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stats {
+      display: flex;
+      gap: 16px;
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .controls-top {
+      display: flex;
+      gap: 8px;
+    }
+
+    .mini-btn {
+      background: var(--panel);
+      color: var(--text);
+      border: 2px solid #4b5563;
+      border-radius: 12px;
+      padding: 8px 14px;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .mini-btn.active {
+      border-color: #facc15;
+      background: #374151;
+    }
+
+    /* Tira LED */
+    .strip-wrapper {
+      width: 100%;
+      max-width: 720px;
+      background: #0b0f19;
+      border: 4px solid #374151;
+      border-radius: 24px;
+      padding: 18px 12px;
+      margin: 14px 0;
+      box-shadow: inset 0 0 18px rgba(0,0,0,0.8);
+    }
+
+    .led-strip {
+      display: grid;
+      grid-template-columns: repeat(16, 1fr);
+      gap: 8px;
+      align-items: center;
+    }
+
+    .led {
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      background: var(--off);
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+
+    .led.target {
+      outline: 3px solid rgba(255, 255, 255, 0.75);
+      outline-offset: 2px;
+    }
+
+    .led.green {
+      background: var(--green);
+      box-shadow: 0 0 16px var(--green), 0 0 28px var(--green);
+      transform: scale(1.08);
+    }
+
+    .led.red {
+      background: var(--red);
+      box-shadow: 0 0 16px var(--red), 0 0 28px var(--red);
+      transform: scale(1.08);
+    }
+
+    .led.blue {
+      background: var(--blue);
+      box-shadow: 0 0 16px var(--blue), 0 0 28px var(--blue);
+      transform: scale(1.08);
+    }
+
+    .led.flash {
+      background: #fef08a;
+      box-shadow: 0 0 20px #fef08a;
+      transform: scale(1.18);
+    }
+
+    .feedback {
+      min-height: 36px;
+      font-size: 1.4rem;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      text-align: center;
+    }
+
+    /* Botones grandes para niños */
+    .pad {
+      width: 100%;
+      max-width: 720px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 10px;
+    }
+
+    .color-btn {
+      height: 150px;
+      border: none;
+      border-radius: 28px;
+      cursor: pointer;
+      color: white;
+      font-size: 1.4rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      box-shadow: 0 10px 0 rgba(0,0,0,0.35);
+      transition: transform 0.06s ease, box-shadow 0.06s ease;
+    }
+
+    .color-btn:active {
+      transform: translateY(8px);
+      box-shadow: 0 2px 0 rgba(0,0,0,0.35);
+    }
+
+    .btn-green { background: var(--green); }
+    .btn-red   { background: var(--red); }
+    .btn-blue  { background: var(--blue); }
+
+    @media (max-width: 560px) {
+      .led-strip { gap: 4px; }
+      .color-btn { height: 120px; font-size: 1.1rem; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <div class="stats">
+      <span>Puntos: <span id="score">0</span></span>
+      <span>Racha: <span id="streak">0</span></span>
+    </div>
+    <div class="controls-top">
+      <button id="modeGameBtn" class="mini-btn active">Jugar</button>
+      <button id="modeFreeBtn" class="mini-btn">Libre</button>
+      <button id="speedBtn" class="mini-btn">Velocidad: Lenta</button>
+    </div>
+  </div>
+
+  <div class="strip-wrapper">
+    <div id="ledStrip" class="led-strip"></div>
+  </div>
+
+  <div id="feedback" class="feedback">¡Toca el color en la meta!</div>
+
+  <div class="pad">
+    <button class="color-btn btn-green" data-color="green">Verde</button>
+    <button class="color-btn btn-red"   data-color="red">Rojo</button>
+    <button class="color-btn btn-blue"  data-color="blue">Azul</button>
+  </div>
+
+  <script>
+    const NUM_LEDS = 16;
+    const TARGET_INDEX = 13; // Posición de la meta (cerca del final)
+    const TOLERANCE = 2;     // Ventana generosa para niños pequeños
+    const COLORS = ['green', 'red', 'blue'];
+
+    const SPEEDS = [
+      { label: 'Lenta', tickMs: 420, spawnEvery: 7 },
+      { label: 'Media', tickMs: 280, spawnEvery: 6 },
+      { label: 'Rápida', tickMs: 180, spawnEvery: 5 }
+    ];
+
+    let speedIdx = 0;
+    let mode = 'game'; // 'game' | 'free'
+    let score = 0;
+    let streak = 0;
+    let tickCount = 0;
+    let notes = []; // { color, pos }
+    let flashTimer = 0;
+    let timerId = null;
+
+    const stripEl = document.getElementById('ledStrip');
+    const scoreEl = document.getElementById('score');
+    const streakEl = document.getElementById('streak');
+    const feedbackEl = document.getElementById('feedback');
+    const speedBtn = document.getElementById('speedBtn');
+    const modeGameBtn = document.getElementById('modeGameBtn');
+    const modeFreeBtn = document.getElementById('modeFreeBtn');
+
+    // Crear los LEDs
+    const leds = [];
+    for (let i = 0; i < NUM_LEDS; i++) {
+      const div = document.createElement('div');
+      div.className = 'led' + (i === TARGET_INDEX ? ' target' : '');
+      stripEl.appendChild(div);
+      leds.push(div);
+    }
+
+    // Audio simple con Web Audio API
+    let audioCtx = null;
+    function beep(freq = 440, duration = 0.12) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function colorFreq(color) {
+      if (color === 'green') return 523.25; // Do
+      if (color === 'red')   return 659.25; // Mi
+      return 783.99;                        // Sol
+    }
+
+    function render() {
+      for (let i = 0; i < NUM_LEDS; i++) {
+        leds[i].className = 'led' + (mode === 'game' && i === TARGET_INDEX ? ' target' : '');
+      }
+
+      if (flashTimer > 0) {
+        leds[TARGET_INDEX].classList.add('flash');
+        flashTimer--;
+      }
+
+      for (const n of notes) {
+        if (n.pos >= 0 && n.pos < NUM_LEDS) {
+          leds[n.pos].classList.add(n.color);
+        }
+      }
+    }
+
+    function gameTick() {
+      // Avanzar notas
+      for (const n of notes) {
+        n.pos++;
+      }
+
+      // Quitar notas que ya salieron de la tira
+      const before = notes.length;
+      notes = notes.filter(n => n.pos < NUM_LEDS);
+      if (mode === 'game' && notes.length < before) {
+        streak = 0;
+        streakEl.textContent = streak;
+      }
+
+      // En modo juego, generar nuevas luces
+      if (mode === 'game') {
+        if (tickCount % SPEEDS[speedIdx].spawnEvery === 0) {
+          const c = COLORS[Math.floor(Math.random() * COLORS.length)];
+          notes.push({ color: c, pos: 0 });
+        }
+      }
+
+      tickCount++;
+      render();
+    }
+
+    function restartLoop() {
+      if (timerId) clearInterval(timerId);
+      timerId = setInterval(gameTick, SPEEDS[speedIdx].tickMs);
+    }
+
+    function handleColorPress(color) {
+      if (mode === 'free') {
+        notes.push({ color, pos: 0 });
+        beep(colorFreq(color), 0.14);
+        feedbackEl.textContent = '¡Luz ' + (color === 'green' ? 'Verde' : color === 'red' ? 'Roja' : 'Azul') + '!';
+        render();
+        return;
+      }
+
+      // Modo juego: buscar la nota del color correcto dentro de la tolerancia
+      let bestIdx = -1;
+      let bestDist = Infinity;
+
+      for (let i = 0; i < notes.length; i++) {
+        const n = notes[i];
+        const dist = Math.abs(n.pos - TARGET_INDEX);
+        if (n.color === color && dist <= TOLERANCE && dist < bestDist) {
+          bestDist = dist;
+          bestIdx = i;
+        }
+      }
+
+      if (bestIdx !== -1) {
+        notes.splice(bestIdx, 1);
+        score++;
+        streak++;
+        flashTimer = 2;
+        scoreEl.textContent = score;
+        streakEl.textContent = streak;
+        feedbackEl.textContent = streak >= 5 ? '¡Súper racha! ⭐' : '¡Muy bien! 🎉';
+        beep(colorFreq(color), 0.15);
+      } else {
+        feedbackEl.textContent = '¡Espera a que llegue a la meta!';
+        beep(220, 0.1);
+      }
+
+      render();
+    }
+
+    // Eventos de botones de colores
+    document.querySelectorAll('.color-btn').forEach(btn => {
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        handleColorPress(btn.dataset.color);
+      });
+    });
+
+    // Cambiar velocidad
+    speedBtn.addEventListener('click', () => {
+      speedIdx = (speedIdx + 1) % SPEEDS.length;
+      speedBtn.textContent = 'Velocidad: ' + SPEEDS[speedIdx].label;
+      restartLoop();
+    });
+
+    // Cambiar modos
+    modeGameBtn.addEventListener('click', () => {
+      mode = 'game';
+      notes = [];
+      tickCount = 0;
+      modeGameBtn.classList.add('active');
+      modeFreeBtn.classList.remove('active');
+      feedbackEl.textContent = '¡Toca el color en la meta!';
+      render();
+    });
+
+    modeFreeBtn.addEventListener('click', () => {
+      mode = 'free';
+      notes = [];
+      modeFreeBtn.classList.add('active');
+      modeGameBtn.classList.remove('active');
+      feedbackEl.textContent = '¡Modo libre: crea tus luces!';
+      render();
+    });
+
+    restartLoop();
+  </script>
+</body>
+</html>
