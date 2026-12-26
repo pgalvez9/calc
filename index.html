@@ -3,290 +3,468 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="theme-color" content="#000000" />
-  <title>Calculadora</title>
-  <link rel="manifest" href="manifest.json" />
-
+  <title>Control Musical de Luces</title>
   <style>
+    :root {
+      --bg: #0f172a;
+      --shell: #1e293b;
+      --shell-border: #334155;
+      --text: #f8fafc;
+      --green: #22c55e;
+      --red: #ef4444;
+      --blue: #3b82f6;
+      --off: #334155;
+    }
+
     * {
       box-sizing: border-box;
-      margin: 0;
-      padding: 0;
       -webkit-tap-highlight-color: transparent;
       user-select: none;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     }
 
     body {
-      background-color: #000000;
-      color: #ffffff;
-      height: 100dvh;
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
       display: flex;
       flex-direction: column;
-      justify-content: flex-end;
-      padding: 20px;
-      padding-bottom: 34px;
-      overflow: hidden;
-    }
-
-    .display-container {
-      width: 100%;
-      text-align: right;
-      padding: 0 12px 24px 12px;
-      display: flex;
-      flex-direction: column;
-      justify-content: flex-end;
-      min-height: 160px;
-    }
-
-    .history {
-      font-size: 1.3rem;
-      color: #8e8e93;
-      min-height: 1.8rem;
-      margin-bottom: 8px;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-
-    .display {
-      font-size: 4.2rem;
-      font-weight: 300;
-      line-height: 1.1;
-      overflow-x: auto;
-      white-space: nowrap;
-      scrollbar-width: none;
-    }
-
-    .display::-webkit-scrollbar {
-      display: none;
-    }
-
-    .buttons {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 14px;
-      width: 100%;
-      max-width: 420px;
-      margin: 0 auto;
-    }
-
-    button {
-      aspect-ratio: 1 / 1;
-      border-radius: 50%;
-      border: none;
-      font-size: 1.9rem;
-      font-weight: 400;
-      cursor: pointer;
-      display: flex;
       align-items: center;
       justify-content: center;
-      transition: filter 0.1s ease, transform 0.05s ease;
+      padding: 14px;
+      touch-action: manipulation;
     }
 
-    button:active {
-      filter: brightness(1.35);
-      transform: scale(0.96);
+    .topbar {
+      width: 100%;
+      max-width: 780px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
     }
 
-    .btn-num {
-      background-color: #333333;
-      color: #ffffff;
+    .btn {
+      background: #1e293b;
+      color: var(--text);
+      border: 2px solid #475569;
+      border-radius: 12px;
+      padding: 8px 14px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
     }
 
-    .btn-func {
-      background-color: #a5a5a5;
-      color: #000000;
-      font-weight: 500;
+    .btn.active {
+      border-color: #facc15;
+      background: #334155;
+      color: #fef08a;
     }
 
-    .btn-op {
-      background-color: #ff9f0a;
-      color: #ffffff;
-      font-size: 2.2rem;
+    .mode-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
-    .btn-zero {
-      grid-column: span 2;
-      aspect-ratio: auto;
-      border-radius: 50px;
-      justify-content: flex-start;
-      padding-left: 30px;
+    /* Carcasa tipo control de consola */
+    .controller {
+      width: 100%;
+      max-width: 780px;
+      background: linear-gradient(180deg, #273449 0%, #172033 100%);
+      border: 5px solid var(--shell-border);
+      border-radius: 56px 56px 72px 72px;
+      padding: 24px 22px 30px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55), inset 0 4px 10px rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .status-row {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 10px;
+      font-weight: 800;
+      font-size: 1.05rem;
+      color: #cbd5e1;
+    }
+
+    .feedback {
+      font-size: 1.35rem;
+      font-weight: 900;
+      color: #fde047;
+      text-align: center;
+      min-height: 32px;
+    }
+
+    /* Tira LED superior */
+    .led-bar {
+      width: 100%;
+      background: #0b1120;
+      border: 4px solid #334155;
+      border-radius: 36px;
+      padding: 18px 14px;
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 10px;
+      box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.85);
+    }
+
+    .led {
+      aspect-ratio: 1 / 1;
+      border-radius: 50%;
+      background: var(--off);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background 0.1s ease;
+    }
+
+    .led.target {
+      outline: 4px solid #ffffff;
+      outline-offset: 3px;
+    }
+
+    .led.green {
+      background: var(--green);
+      box-shadow: 0 0 16px var(--green), 0 0 28px var(--green);
+      transform: scale(1.08);
+    }
+
+    .led.red {
+      background: var(--red);
+      box-shadow: 0 0 16px var(--red), 0 0 28px var(--red);
+      transform: scale(1.08);
+    }
+
+    .led.blue {
+      background: var(--blue);
+      box-shadow: 0 0 16px var(--blue), 0 0 28px var(--blue);
+      transform: scale(1.08);
+    }
+
+    .led.flash {
+      background: #fef08a;
+      box-shadow: 0 0 24px #fef08a;
+      transform: scale(1.18);
+    }
+
+    /* Botones grandes de control */
+    .pad {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 18px;
+      margin-top: 6px;
+    }
+
+    .color-btn {
+      height: 155px;
+      border: 4px solid rgba(255, 255, 255, 0.25);
+      border-radius: 38px;
+      cursor: pointer;
+      color: white;
+      font-size: 1.45rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+      box-shadow: 0 12px 0 rgba(0, 0, 0, 0.42);
+      transition: transform 0.06s ease, box-shadow 0.06s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .color-btn:active {
+      transform: translateY(9px);
+      box-shadow: 0 3px 0 rgba(0, 0, 0, 0.42);
+    }
+
+    .btn-green { background: var(--green); }
+    .btn-red   { background: var(--red); }
+    .btn-blue  { background: var(--blue); }
+
+    .btn-icon {
+      font-size: 2rem;
+      line-height: 1;
+    }
+
+    @media (max-width: 580px) {
+      .controller { border-radius: 36px; padding: 18px 14px 22px; }
+      .led-bar { gap: 6px; padding: 12px 10px; }
+      .color-btn { height: 120px; font-size: 1.1rem; border-radius: 26px; }
     }
   </style>
 </head>
 <body>
 
-  <div class="display-container">
-    <div class="history" id="history"></div>
-    <div class="display" id="display">0</div>
+  <div class="topbar">
+    <a class="btn" href="./index.html">⬅ Menú</a>
+    <div class="mode-group">
+      <button id="modeClearBtn" class="btn active">🧹 Limpiar</button>
+      <button id="modeMelodyBtn" class="btn">🎹 Melodía</button>
+      <button id="modeFreeBtn" class="btn">✨ Libre</button>
+    </div>
+    <button id="speedBtn" class="btn">Vel: Lenta</button>
   </div>
 
-  <div class="buttons">
-    <button class="btn-func" onclick="clearAll()">AC</button>
-    <button class="btn-func" onclick="toggleSign()">+/-</button>
-    <button class="btn-func" onclick="percentage()">%</button>
-    <button class="btn-op" onclick="appendOperator('÷')">÷</button>
+  <div class="controller">
+    <div class="status-row">
+      <span>Puntos: <strong id="score">0</strong></span>
+      <span id="modeInfo">Apaga la luz con aro blanco</span>
+    </div>
 
-    <button class="btn-num" onclick="appendNumber('7')">7</button>
-    <button class="btn-num" onclick="appendNumber('8')">8</button>
-    <button class="btn-num" onclick="appendNumber('9')">9</button>
-    <button class="btn-op" onclick="appendOperator('×')">×</button>
+    <div id="ledBar" class="led-bar"></div>
 
-    <button class="btn-num" onclick="appendNumber('4')">4</button>
-    <button class="btn-num" onclick="appendNumber('5')">5</button>
-    <button class="btn-num" onclick="appendNumber('6')">6</button>
-    <button class="btn-op" onclick="appendOperator('-')">−</button>
+    <div id="feedback" class="feedback">¡Presiona el color correcto!</div>
 
-    <button class="btn-num" onclick="appendNumber('1')">1</button>
-    <button class="btn-num" onclick="appendNumber('2')">2</button>
-    <button class="btn-num" onclick="appendNumber('3')">3</button>
-    <button class="btn-op" onclick="appendOperator('+')">+</button>
-
-    <button class="btn-num btn-zero" onclick="appendNumber('0')">0</button>
-    <button class="btn-num" onclick="appendDecimal()">.</button>
-    <button class="btn-op" id="equalsBtn" onclick="calculate(event)">=</button>
+    <div class="pad">
+      <button class="color-btn btn-green" data-color="green">
+        <span class="btn-icon">🟢</span>
+        <span>Verde</span>
+      </button>
+      <button class="color-btn btn-red" data-color="red">
+        <span class="btn-icon">🔴</span>
+        <span>Rojo</span>
+      </button>
+      <button class="color-btn btn-blue" data-color="blue">
+        <span class="btn-icon">🔵</span>
+        <span>Azul</span>
+      </button>
+    </div>
   </div>
 
   <script>
-    let expression = '';
-    let justCalculated = false;
+    const NUM_LEDS = 10;
+    const COLORS = ['green', 'red', 'blue'];
 
-    const displayEl = document.getElementById('display');
-    const historyEl = document.getElementById('history');
+    // Melodía "Estrellita" mapeada a los 3 colores
+    const MELODY = [
+      { color: 'green', freq: 261.63 }, // Do
+      { color: 'green', freq: 261.63 }, // Do
+      { color: 'blue',  freq: 392.00 }, // Sol
+      { color: 'blue',  freq: 392.00 }, // Sol
+      { color: 'red',   freq: 440.00 }, // La
+      { color: 'red',   freq: 440.00 }, // La
+      { color: 'blue',  freq: 392.00 }, // Sol
+      { color: 'red',   freq: 349.23 }, // Fa
+      { color: 'red',   freq: 349.23 }, // Fa
+      { color: 'green', freq: 329.63 }, // Mi
+      { color: 'green', freq: 329.63 }, // Mi
+      { color: 'blue',  freq: 293.66 }, // Re
+      { color: 'blue',  freq: 293.66 }, // Re
+      { color: 'green', freq: 261.63 }  // Do
+    ];
 
-    function updateDisplay(val) {
-      displayEl.textContent = val;
-      if (val.length > 11) {
-        displayEl.style.fontSize = '2.6rem';
-      } else if (val.length > 8) {
-        displayEl.style.fontSize = '3.3rem';
-      } else {
-        displayEl.style.fontSize = '4.2rem';
-      }
-      displayEl.scrollLeft = displayEl.scrollWidth;
+    const SPEEDS = [
+      { label: 'Lenta', ms: 1800 },
+      { label: 'Media', ms: 1200 },
+      { label: 'Rápida', ms: 800 }
+    ];
+
+    let mode = 'clear'; // 'clear' | 'melody' | 'free'
+    let speedIdx = 0;
+    let score = 0;
+    let queue = []; // colores acumulados en modo limpiar
+    let melodyIdx = 0;
+    let timerId = null;
+
+    const ledBarEl = document.getElementById('ledBar');
+    const scoreEl = document.getElementById('score');
+    const feedbackEl = document.getElementById('feedback');
+    const modeInfoEl = document.getElementById('modeInfo');
+    const speedBtn = document.getElementById('speedBtn');
+    const modeClearBtn = document.getElementById('modeClearBtn');
+    const modeMelodyBtn = document.getElementById('modeMelodyBtn');
+    const modeFreeBtn = document.getElementById('modeFreeBtn');
+
+    // Crear LEDs
+    const leds = [];
+    for (let i = 0; i < NUM_LEDS; i++) {
+      const div = document.createElement('div');
+      div.className = 'led';
+      ledBarEl.appendChild(div);
+      leds.push(div);
     }
 
-    function appendNumber(num) {
-      if (justCalculated) {
-        expression = '';
-        historyEl.textContent = '';
-        justCalculated = false;
-      }
-      if (expression === '0') {
-        expression = num;
-      } else {
-        expression += num;
-      }
-      updateDisplay(expression);
-    }
-
-    function appendDecimal() {
-      if (justCalculated) {
-        expression = '0';
-        historyEl.textContent = '';
-        justCalculated = false;
-      }
-      const parts = expression.split(/[+\-×÷]/);
-      const lastPart = parts[parts.length - 1];
-      if (!lastPart.includes('.')) {
-        expression += lastPart === '' ? '0.' : '.';
-        updateDisplay(expression);
-      }
-    }
-
-    function appendOperator(op) {
-      if (justCalculated) {
-        justCalculated = false;
-      }
-      if (expression === '') return;
-      const lastChar = expression.slice(-1);
-      if (['+', '-', '×', '÷'].includes(lastChar)) {
-        expression = expression.slice(0, -1) + op;
-      } else {
-        expression += op;
-      }
-      updateDisplay(expression);
-    }
-
-    function clearAll() {
-      expression = '';
-      justCalculated = false;
-      historyEl.textContent = '';
-      updateDisplay('0');
-    }
-
-    function toggleSign() {
-      if (!expression || justCalculated) return;
-      if (expression.startsWith('-')) {
-        expression = expression.slice(1);
-      } else {
-        expression = '-' + expression;
-      }
-      updateDisplay(expression);
-    }
-
-    function percentage() {
-      if (!expression) return;
+    // Audio suave con Web Audio API
+    let audioCtx = null;
+    function playTone(freq = 440, duration = 0.22, type = 'triangle') {
       try {
-        const sanitized = expression.replace(/×/g, '*').replace(/÷/g, '/');
-        const val = Function('"use strict";return (' + sanitized + ')')() / 100;
-        expression = String(val);
-        updateDisplay(expression);
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.22, now + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + duration + 0.02);
       } catch (e) {}
     }
 
-    function getFormattedNow() {
-      const now = new Date();
-      const day = String(now.getDate());
-      const month = String(now.getMonth() + 1).padStart(2, '0');
-      const hours = String(now.getHours()).padStart(2, '0');
-      const minutes = String(now.getMinutes()).padStart(2, '0');
-      return `${day}${month}${hours}${minutes}`;
+    function baseFreq(color) {
+      if (color === 'green') return 523.25; // Do
+      if (color === 'red')   return 659.25; // Mi
+      return 783.99;                        // Sol
     }
 
-    function calculate(event) {
-      if (!expression) return;
+    function flashAll() {
+      leds.forEach(l => l.className = 'led flash');
+      setTimeout(render, 220);
+    }
 
-      let cleanExpr = expression;
-      if (['+', '-', '×', '÷'].includes(cleanExpr.slice(-1))) {
-        cleanExpr = cleanExpr.slice(0, -1);
+    function render() {
+      for (let i = 0; i < NUM_LEDS; i++) {
+        leds[i].className = 'led';
       }
 
-      const multCount = (cleanExpr.match(/×/g) || []).length;
-      const hasOnlyMult = /^[0-9.]+(×[0-9.]+)+$/.test(cleanExpr);
+      if (mode === 'clear') {
+        for (let i = 0; i < queue.length && i < NUM_LEDS; i++) {
+          leds[i].classList.add(queue[i]);
+        }
+        if (queue.length > 0) {
+          leds[0].classList.add('target');
+        }
+      } else if (mode === 'melody') {
+        const current = MELODY[melodyIdx];
+        const pos = melodyIdx % NUM_LEDS;
+        leds[pos].classList.add(current.color, 'target');
+      }
+    }
 
-      const btn = document.getElementById('equalsBtn');
-      const rect = btn.getBoundingClientRect();
-      const clientX = event.clientX || (event.touches && event.touches[0].clientX) || 0;
-      const clickX = clientX - rect.left;
-      const isRightSide = clickX >= (rect.width * 0.45);
+    function spawnLight() {
+      if (mode !== 'clear') return;
+      if (queue.length >= NUM_LEDS) {
+        // Reinicio suave sin frustrar al niño
+        feedbackEl.textContent = '¡Barra llena! Empecemos otra vez ✨';
+        queue = [];
+        flashAll();
+        return;
+      }
+      const nextColor = COLORS[Math.floor(Math.random() * COLORS.length)];
+      queue.push(nextColor);
+      render();
+    }
 
-      historyEl.textContent = cleanExpr;
+    function startClearLoop() {
+      if (timerId) clearInterval(timerId);
+      queue = [COLORS[Math.floor(Math.random() * COLORS.length)]];
+      render();
+      timerId = setInterval(spawnLight, SPEEDS[speedIdx].ms);
+    }
 
-      if (hasOnlyMult && multCount === 3 && isRightSide) {
-        const magicResult = getFormattedNow();
-        expression = magicResult;
-        updateDisplay(magicResult);
-        justCalculated = true;
+    function setMode(newMode) {
+      mode = newMode;
+      if (timerId) clearInterval(timerId);
+
+      modeClearBtn.classList.toggle('active', mode === 'clear');
+      modeMelodyBtn.classList.toggle('active', mode === 'melody');
+      modeFreeBtn.classList.toggle('active', mode === 'free');
+      speedBtn.style.display = mode === 'clear' ? 'inline-block' : 'none';
+
+      if (mode === 'clear') {
+        modeInfoEl.textContent = 'Apaga la luz con aro blanco';
+        feedbackEl.textContent = '¡Limpia las luces!';
+        startClearLoop();
+      } else if (mode === 'melody') {
+        melodyIdx = 0;
+        modeInfoEl.textContent = 'Sigue el color para tocar Estrellita';
+        feedbackEl.textContent = '🎹 Toca el color iluminado';
+        render();
+      } else {
+        modeInfoEl.textContent = 'Toca cualquier botón';
+        feedbackEl.textContent = '✨ ¡Crea tus propias luces!';
+        render();
+      }
+    }
+
+    function handlePress(color) {
+      if (mode === 'free') {
+        playTone(baseFreq(color), 0.25);
+        leds.forEach(l => l.className = 'led ' + color);
+        feedbackEl.textContent = color === 'green' ? '🟢 ¡Verde!' : color === 'red' ? '🔴 ¡Rojo!' : '🔵 ¡Azul!';
+        setTimeout(() => {
+          if (mode === 'free') leds.forEach(l => l.className = 'led');
+        }, 260);
         return;
       }
 
-      try {
-        const jsExpr = cleanExpr.replace(/×/g, '*').replace(/÷/g, '/');
-        let result = Function('"use strict";return (' + jsExpr + ')')();
-        result = Math.round(result * 100000000) / 100000000;
-        expression = String(result);
-        updateDisplay(expression);
-        justCalculated = true;
-      } catch (e) {
-        updateDisplay('Error');
-        expression = '';
+      if (mode === 'clear') {
+        if (queue.length === 0) {
+          spawnLight();
+          return;
+        }
+        if (queue[0] === color) {
+          queue.shift();
+          score++;
+          scoreEl.textContent = score;
+          playTone(baseFreq(color), 0.18);
+          feedbackEl.textContent = queue.length === 0 ? '¡Todo limpio! 🌟' : '¡Muy bien! 🎉';
+          if (queue.length === 0) {
+            flashAll();
+          } else {
+            render();
+          }
+        } else {
+          playTone(210, 0.12, 'sine');
+          feedbackEl.textContent = 'Mira el color con el aro blanco 👀';
+        }
+        return;
+      }
+
+      if (mode === 'melody') {
+        const expected = MELODY[melodyIdx];
+        if (color === expected.color) {
+          playTone(expected.freq, 0.32);
+          score++;
+          scoreEl.textContent = score;
+          melodyIdx++;
+          if (melodyIdx >= MELODY.length) {
+            melodyIdx = 0;
+            feedbackEl.textContent = '🎵 ¡Canción completa! ⭐';
+            flashAll();
+          } else {
+            feedbackEl.textContent = '🎵 ¡Sigue así!';
+            render();
+          }
+        } else {
+          playTone(210, 0.12, 'sine');
+          feedbackEl.textContent = 'Toca el color que está encendido 👀';
+        }
       }
     }
+
+    document.querySelectorAll('.color-btn').forEach(btn => {
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        handlePress(btn.dataset.color);
+      });
+    });
+
+    modeClearBtn.addEventListener('click', () => setMode('clear'));
+    modeMelodyBtn.addEventListener('click', () => setMode('melody'));
+    modeFreeBtn.addEventListener('click', () => setMode('free'));
+
+    speedBtn.addEventListener('click', () => {
+      speedIdx = (speedIdx + 1) % SPEEDS.length;
+      speedBtn.textContent = 'Vel: ' + SPEEDS[speedIdx].label;
+      if (mode === 'clear') startClearLoop();
+    });
+
+    setMode('clear');
   </script>
 </body>
 </html>
