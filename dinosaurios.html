@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Mis 8 Dinosaurios</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --text: #f8fafc;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 16px;
+      touch-action: manipulation;
+    }
+
+    .topbar {
+      width: 100%;
+      max-width: 880px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .btn {
+      background: var(--panel);
+      color: var(--text);
+      border: 2px solid #475569;
+      border-radius: 12px;
+      padding: 8px 14px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .btn.active {
+      border-color: #facc15;
+      background: #334155;
+      color: #fef08a;
+    }
+
+    .mode-group {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .banner {
+      width: 100%;
+      max-width: 880px;
+      background: var(--panel);
+      border: 3px solid #38bdf8;
+      border-radius: 22px;
+      padding: 14px 18px;
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    .banner-main {
+      font-size: 1.45rem;
+      font-weight: 900;
+      color: #fde047;
+      margin: 0 0 4px;
+    }
+
+    .banner-sub {
+      font-size: 1rem;
+      color: #cbd5e1;
+      margin: 0;
+    }
+
+    .group-bar {
+      display: none;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-bottom: 14px;
+      width: 100%;
+      max-width: 880px;
+    }
+
+    .group-bar.show { display: flex; }
+
+    .group-btn {
+      border: none;
+      border-radius: 16px;
+      padding: 12px 18px;
+      font-size: 1.05rem;
+      font-weight: 900;
+      color: #0f172a;
+      cursor: pointer;
+      box-shadow: 0 6px 0 rgba(0,0,0,0.35);
+    }
+
+    .group-btn.selected {
+      outline: 4px solid #ffffff;
+    }
+
+    .grid {
+      width: 100%;
+      max-width: 880px;
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+    }
+
+    .dino-card {
+      border: none;
+      border-radius: 24px;
+      padding: 14px 10px;
+      min-height: 155px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      color: #0f172a;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 9px 0 rgba(0,0,0,0.35);
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+
+    .dino-card:active,
+    .dino-card.pulse {
+      transform: translateY(6px) scale(0.97);
+      box-shadow: 0 3px 0 rgba(0,0,0,0.35);
+    }
+
+    .dino-card.matched {
+      outline: 4px solid #22c55e;
+    }
+
+    .swatch {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      border: 4px solid rgba(15, 23, 42, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.7rem;
+      background: rgba(255, 255, 255, 0.55);
+    }
+
+    .name { font-size: 1.1rem; text-align: center; }
+    .clue { font-size: 0.85rem; font-weight: 700; opacity: 0.8; text-align: center; }
+
+    @media (max-width: 720px) {
+      .grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="topbar">
+    <a class="btn" href="./index.html">⬅ Menú</a>
+    <div class="mode-group">
+      <button id="modeExplore" class="btn active">👀 Explorar</button>
+      <button id="modeHunt" class="btn">🔎 Busca en tu mesa</button>
+      <button id="modeGroup" class="btn">🗂️ Agrupar</button>
+    </div>
+    <button id="repeatBtn" class="btn">🔊 Repetir</button>
+  </div>
+
+  <div class="banner">
+    <p id="bannerMain" class="banner-main">Toca un dinosaurio y búscalo en la mesa</p>
+    <p id="bannerSub" class="banner-sub">Puntos: <strong id="score">0</strong></p>
+  </div>
+
+  <div id="groupBar" class="group-bar">
+    <button class="group-btn" style="background:#fde68a" data-group="tierra">🌿 Tierra</button>
+    <button class="group-btn" style="background:#bae6fd" data-group="cielo-agua">🌊 Cielo y Agua</button>
+    <button class="group-btn" style="background:#e2e8f0" data-group="huesos">🦴 Esqueleto</button>
+  </div>
+
+  <div id="grid" class="grid"></div>
+
+  <script>
+    const DINOS = [
+      {
+        id: 'ankylo',
+        name: 'Anquilosaurio',
+        colorLabel: 'café con espinas',
+        clue: 'Cola con maza',
+        group: 'tierra',
+        bg: '#a3b18a',
+        badge: '🛡️',
+        huntPrompt: 'Busca el dinosaurio café con espinas y maza en la cola'
+      },
+      {
+        id: 'spino',
+        name: 'Espinosaurio',
+        colorLabel: 'verde con aleta',
+        clue: 'Aleta en el lomo',
+        group: 'tierra',
+        bg: '#86efac',
+        badge: '🦎',
+        huntPrompt: 'Busca el dinosaurio verde con aleta en el lomo'
+      },
+      {
+        id: 'raptor',
+        name: 'Velociraptor',
+        colorLabel: 'azul pequeño',
+        clue: 'Corre en dos patas',
+        group: 'tierra',
+        bg: '#93c5fd',
+        badge: '⚡',
+        huntPrompt: 'Busca el dinosaurio azul pequeño'
+      },
+      {
+        id: 'tricera',
+        name: 'Triceratops',
+        colorLabel: 'café con cuernos',
+        clue: 'Tres cuernos',
+        group: 'tierra',
+        bg: '#d6a87c',
+        badge: '🦏',
+        huntPrompt: 'Busca el dinosaurio café con tres cuernos'
+      },
+      {
+        id: 'ptero',
+        name: 'Pteranodón',
+        colorLabel: 'azul con alas',
+        clue: 'Vuela en el cielo',
+        group: 'cielo-agua',
+        bg: '#7dd3fc',
+        badge: '🕊️',
+        huntPrompt: 'Busca el dinosaurio azul que vuela'
+      },
+      {
+        id: 'trex',
+        name: 'Tiranosaurio',
+        colorLabel: 'amarillo grande',
+        clue: 'Ruge muy fuerte',
+        group: 'tierra',
+        bg: '#fde047',
+        badge: '👑',
+        huntPrompt: 'Busca el dinosaurio amarillo grande'
+      },
+      {
+        id: 'plesio',
+        name: 'Plesiosaurio',
+        colorLabel: 'verde del agua',
+        clue: 'Nada con aletas',
+        group: 'cielo-agua',
+        bg: '#6ee7b7',
+        badge: '🐠',
+        huntPrompt: 'Busca el dinosaurio verde que nada en el agua'
+      },
+      {
+        id: 'stego',
+        name: 'Esqueleto',
+        colorLabel: 'blanco de huesos',
+        clue: 'Placas en el lomo',
+        group: 'huesos',
+        bg: '#f1f5f9',
+        badge: '🦴',
+        huntPrompt: 'Busca el dinosaurio blanco de huesos'
+      }
+    ];
+
+    let mode = 'explore'; // 'explore' | 'hunt' | 'group'
+    let targetDino = null;
+    let selectedGroup = 'tierra';
+    let score = 0;
+    let lastSpeech = 'Toca un dinosaurio y búscalo en la mesa';
+
+    const gridEl = document.getElementById('grid');
+    const bannerMain = document.getElementById('bannerMain');
+    const scoreEl = document.getElementById('score');
+    const groupBar = document.getElementById('groupBar');
+
+    let audioCtx = null;
+    function roarTone(lowFreq = 130, endFreq = 65) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(lowFreq, now);
+        osc.frequency.exponentialRampToValueAtTime(endFreq, now + 0.35);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.14, now + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now);
+        osc.stop(now + 0.4);
+      } catch (e) {}
+    }
+
+    function speak(text) {
+      lastSpeech = text;
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'es-MX';
+      u.rate = 0.92;
+      window.speechSynthesis.speak(u);
+    }
+
+    function pickHuntTarget() {
+      targetDino = DINOS[Math.floor(Math.random() * DINOS.length)];
+      bannerMain.textContent = `🔎 ${targetDino.huntPrompt}`;
+      speak(targetDino.huntPrompt);
+    }
+
+    function setMode(newMode) {
+      mode = newMode;
+      document.getElementById('modeExplore').classList.toggle('active', mode === 'explore');
+      document.getElementById('modeHunt').classList.toggle('active', mode === 'hunt');
+      document.getElementById('modeGroup').classList.toggle('active', mode === 'group');
+      groupBar.classList.toggle('show', mode === 'group');
+
+      document.querySelectorAll('.dino-card').forEach(c => c.classList.remove('matched'));
+
+      if (mode === 'explore') {
+        bannerMain.textContent = 'Toca un dinosaurio y búscalo en la mesa';
+        speak('Toca un dinosaurio');
+      } else if (mode === 'hunt') {
+        pickHuntTarget();
+      } else {
+        const label = selectedGroup === 'tierra' ? 'Tierra' : selectedGroup === 'cielo-agua' ? 'Cielo y Agua' : 'Esqueleto';
+        bannerMain.textContent = `Toca los dinosaurios de: ${label}`;
+        speak(`Toca los de ${label}`);
+      }
+    }
+
+    function handleDinoTap(dino, cardEl) {
+      cardEl.classList.add('pulse');
+      setTimeout(() => cardEl.classList.remove('pulse'), 240);
+      roarTone(dino.id === 'trex' ? 150 : 120, 60);
+
+      if (mode === 'explore') {
+        bannerMain.textContent = `${dino.badge} ${dino.name} — ${dino.clue}`;
+        speak(`${dino.name}. ${dino.clue}`);
+        return;
+      }
+
+      if (mode === 'hunt') {
+        if (targetDino && dino.id === targetDino.id) {
+          score++;
+          scoreEl.textContent = score;
+          bannerMain.textContent = `¡Muy bien! Era el ${dino.name} 🎉`;
+          speak(`¡Muy bien! Era el ${dino.name}`);
+          setTimeout(pickHuntTarget, 1300);
+        } else {
+          bannerMain.textContent = `Ese es el ${dino.name}. ¡Intenta con otro!`;
+          speak(`Ese es el ${dino.name}. ${targetDino.huntPrompt}`);
+        }
+        return;
+      }
+
+      if (mode === 'group') {
+        if (dino.group === selectedGroup) {
+          cardEl.classList.add('matched');
+          score++;
+          scoreEl.textContent = score;
+          bannerMain.textContent = `¡Sí! El ${dino.name} va ahí ⭐`;
+          speak(`¡Sí! El ${dino.name}`);
+        } else {
+          bannerMain.textContent = `El ${dino.name} no es de este grupo`;
+          speak(`Intenta con otro dinosaurio`);
+        }
+      }
+    }
+
+    DINOS.forEach(dino => {
+      const btn = document.createElement('button');
+      btn.className = 'dino-card';
+      btn.style.background = dino.bg;
+      btn.innerHTML = `
+        <div class="swatch">${dino.badge}</div>
+        <div class="name">${dino.name}</div>
+        <div class="clue">${dino.clue}</div>
+      `;
+      btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        handleDinoTap(dino, btn);
+      });
+      gridEl.appendChild(btn);
+    });
+
+    document.getElementById('modeExplore').addEventListener('click', () => setMode('explore'));
+    document.getElementById('modeHunt').addEventListener('click', () => setMode('hunt'));
+    document.getElementById('modeGroup').addEventListener('click', () => setMode('group'));
+    document.getElementById('repeatBtn').addEventListener('click', () => speak(lastSpeech));
+
+    document.querySelectorAll('.group-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedGroup = btn.dataset.group;
+        document.querySelectorAll('.group-btn').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        document.querySelectorAll('.dino-card').forEach(c => c.classList.remove('matched'));
+        setMode('group');
+      });
+    });
+    document.querySelector('.group-btn[data-group="tierra"]').classList.add('selected');
+  </script>
+</body>
+</html>
